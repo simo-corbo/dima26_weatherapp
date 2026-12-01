@@ -1,5 +1,6 @@
 package com.example.weather
 
+import android.text.format.DateFormat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -35,17 +36,22 @@ import androidx.compose.material.icons.rounded.Air
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Cloud
+import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material.icons.rounded.WbSunny
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -55,11 +61,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
 // The small components of the weather screen: the same pieces as the widgets of Flutter's Lab 1.
@@ -161,9 +170,8 @@ fun WeatherCard(
         }
         Spacer(Modifier.height(8.dp))
         WeatherIcon(condition, size = 96.dp)
-        // in °F if the user chose it. 5.0 makes the division a Double; roundToInt brings it back to Int
-        val shown = if (celsius) temp else (temp * 9 / 5.0 + 32).roundToInt()
-        Text("$shown°", style = AppText.Temp) // "$shown°": a value inside a text, as in Dart
+        // in °F if the user chose it. LAB 10: the conversion moved to formatTemp, the forecast needs it too
+        Text(formatTemp(temp, celsius), style = AppText.Temp)
         Text(description, style = AppText.Description)
         Spacer(Modifier.height(16.dp))
         // FlowRow: a Row that wraps. If the two chips don't fit side by side (very big text),
@@ -182,23 +190,130 @@ fun WeatherCard(
     }
 }
 
+// LAB 10: the temperature as the user wants it. The data is always °C: we convert only to show it,
+// so changing the unit never changes the data. 5.0 makes the division a Double; roundToInt brings it back to Int.
+// "$shown°": a value inside a text, as in Dart
+fun formatTemp(temp: Int, celsius: Boolean): String {
+    val shown = if (celsius) temp else (temp * 9 / 5.0 + 32).roundToInt()
+    return "$shown°"
+}
+
+// LAB 10: while we wait for the server: Material's spinner
+@Composable
+fun LoadingView() {
+    CircularProgressIndicator(color = AppColors.Ink, modifier = Modifier.padding(24.dp))
+}
+
+// LAB 10: when the request fails: an icon and a sentence the user understands, never a stack trace
+@Composable
+fun ErrorView(text: Int) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
+        Icon(Icons.Rounded.CloudOff, contentDescription = null, tint = AppColors.Ink, modifier = Modifier.size(44.dp))
+        Spacer(Modifier.height(12.dp))
+        Text(stringResource(text), style = AppText.Description, textAlign = TextAlign.Center)
+    }
+}
+
+// LAB 10: "Updated 12 s ago". A clock that ticks every second, from the moment the weather is shown.
+@Composable
+fun UpdatedAgo() {
+    var seconds by remember { mutableIntStateOf(0) }
+    // a coroutine that lives as long as this text is on screen. Unit: no key, it never restarts
+    LaunchedEffect(Unit) {
+        while (true) {     // an endless loop... that ends when the coroutine is cancelled (the text goes away)
+            delay(1000)    // waits a second without blocking anything: the coroutine is paused, not the thread
+            seconds++
+        }
+    }
+    // %1$d in strings.xml: the place of the number
+    Text(stringResource(R.string.updated, seconds), style = AppText.ChipLabel)
+}
+
 // The card of one city, with its data. It reads the hearts and the units from the shared state:
 // Home, the right pane of Saved and the city screen just give it the city.
-// The weather is still invented: only the city changes.
+// LAB 10: the weather comes from the server. city null = the weather where the phone is.
 @Composable
-fun CityCard(city: String, weather: WeatherViewModel) {
-    WeatherCard(
-        city = city,
-        condition = "Rain",
-        temp = 12,
-        description = stringResource(R.string.light_rain), // the text in the phone's language: res/values*/strings.xml
-        humidity = 80,
-        windKmh = 15,
-        saved = city in weather.saved,
-        onToggleSave = { weather.toggleSaved(city) }, // a lambda: a function written in place
-        celsius = weather.celsius,
-        kmh = weather.kmh,
-    )
+fun CityCard(city: String?, weather: WeatherViewModel) {
+    // LAB 10: the three moments of a request: loading (both null), the data, or an error.
+    // remember(city): a new memory for each city, so another city starts again from loading
+    var data by remember(city) { mutableStateOf<Weather?>(null) }
+    var error by remember(city) { mutableStateOf<Int?>(null) }
+    val context = LocalContext.current // the location needs it
+
+    // LAB 10: when the card appears, and again when city changes, start a coroutine that asks the server.
+    // If city changes (or the card goes away) before the answer, Compose cancels the old coroutine:
+    // a late answer for the old city can never reach the screen.
+    LaunchedEffect(city) {
+        try {
+            data = if (city != null) {
+                fetchCurrent(city) // the coroutine waits here; the screen goes on living
+            } else {
+                val position = currentPosition(context) // first where the phone is, then the weather there
+                fetchCurrentAt(position.latitude, position.longitude)
+            }
+        } catch (e: AppError) {
+            error = e.text
+        }
+    }
+
+    val shown = data    // plain copies: Kotlin can check them for null once and trust them
+    val failed = error
+    if (failed != null) {
+        ErrorView(failed)
+        return
+    }
+    if (shown == null) {
+        LoadingView()
+        return
+    }
+    val name = city ?: shown.name // where the phone is, the server tells us the city
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        WeatherCard(
+            city = name,
+            condition = shown.condition,
+            temp = shown.temp,
+            description = shown.description,
+            humidity = shown.humidity,
+            windKmh = shown.windKmh,
+            saved = name in weather.saved,
+            onToggleSave = { weather.toggleSaved(name) }, // a lambda: a function written in place
+            celsius = weather.celsius,
+            kmh = weather.kmh,
+        )
+        Spacer(Modifier.height(12.dp))
+        UpdatedAgo()
+    }
+}
+
+// LAB 10: the next 5 days of a city, under its card (city screen, and right pane of Saved)
+@Composable
+fun Forecast(city: String, weather: WeatherViewModel) {
+    var days by remember(city) { mutableStateOf<List<DayForecast>?>(null) }
+    LaunchedEffect(city) {
+        days = try {
+            fetchForecast(city)
+        } catch (e: AppError) {
+            listOf() // the card above already says what went wrong
+        }
+    }
+    val shown = days ?: return // still loading: the card above has the spinner
+    // FlowRow, like the chips: with very big text the days wrap onto a second line
+    FlowRow(
+        modifier = Modifier.padding(top = 24.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        shown.forEachIndexed { index, day ->
+            // the first day is "Today"; the others, the short name of the day in the phone's language ("Tue", "mar")
+            val label = if (index == 0) stringResource(R.string.today) else DateFormat.format("EEE", day.time).toString()
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(label, style = AppText.ChipLabel)
+                WeatherIcon(day.condition, size = 24.dp)
+                Text(formatTemp(day.max, weather.celsius), style = AppText.ChipValue)
+                Text(formatTemp(day.min, weather.celsius), style = AppText.ChipLabel)
+            }
+        }
+    }
 }
 
 // The middle of a screen: centres its content, and scrolls when the content is taller than the space

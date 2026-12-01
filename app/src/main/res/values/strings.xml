@@ -16,7 +16,24 @@
     <string name="remove_saved">Remove from saved</string>
     <string name="humidity">Humidity</string>
     <string name="wind">Wind</string>
-    <string name="light_rain">Light rain</string>
     <string name="temperature_celsius">Temperature in °C</string>
     <string name="wind_kmh">Wind in km/h</string>
+    <!-- LAB 10 -->
+    <string name="today">Today</string>
+    <!-- %1$d: the place of the number, filled by stringResource(R.string.updated, seconds) -->
+    <string name="updated">Updated %1$d s ago</string>
+    <string name="daily_reminder">Daily reminder</string>
+    <string name="use_my_location">Use my location</string>
+    <string name="reminder_title">Good morning!</string>
+    <string name="reminder_body">Check today’s weather before you go out.</string>
+    <string name="reminder_confirm">Reminder on: every day at 8:00.</string>
+    <string name="notifications_denied">No permission for notifications. You can allow them in the phone’s settings.</string>
+    <string name="location_off">Location is off. Turn it on in the phone’s settings.</string>
+    <string name="location_denied">No permission for the location. You can allow it in the phone’s settings.</string>
+    <string name="no_position">The phone can’t find where it is. Try again in a moment.</string>
+    <string name="error_no_key">No API key. Write openweather.key=your_key in local.properties, then Run again.</string>
+    <string name="error_key">Invalid API key.</string>
+    <string name="error_not_found">City not found.</string>
+    <string name="error_offline">No connection. Check the internet and try again.</string>
+    <string name="error_server">Could not load the weather. Try again later.</string>
 </resources>

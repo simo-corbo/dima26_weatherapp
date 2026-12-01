@@ -24,9 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
 
 // The first screen: the weather of the chosen city, or the saved cities.
 // It doesn't know the other screens: when the user wants one, it calls onSearch, onSettings
@@ -76,8 +74,11 @@ fun HomeScreen(
 
                 // the middle: weight(1f) takes all the height the bars leave free
                 if (tab == 0) {
+                    // LAB 10: no city chosen yet and "Use my location" on: where the phone is (null).
+                    // Otherwise the chosen city, or London
+                    val here = weather.city == null && weather.myLocation
                     CenteredScroll(Modifier.weight(1f)) {
-                        CityCard(weather.city, weather)
+                        CityCard(if (here) null else weather.city ?: "London", weather)
                     }
                 } else if (wide) {
                     // wide Saved tab: master-detail. The list on the left, the selected city on the right
@@ -89,7 +90,11 @@ fun HomeScreen(
                             if (city == null) {
                                 Text(stringResource(R.string.choose_on_left), style = AppText.Description)
                             } else {
-                                CityCard(city, weather)
+                                // LAB 10: the card and the forecast, as on the city screen
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    CityCard(city, weather)
+                                    Forecast(city, weather)
+                                }
                             }
                         }
                     }
@@ -105,11 +110,3 @@ fun HomeScreen(
     }
 }
 
-// The whole Home in the editor, on a phone and on a tablet. {} = a function that does nothing.
-// viewModel() also works here: the preview gets its own ViewModel.
-@Preview(device = "id:pixel_9")
-@Preview(device = "id:pixel_tablet")
-@Composable
-private fun HomeScreenPreview() {
-    HomeScreen(viewModel(), onSearch = {}, onSettings = {}, onOpenCity = {})
-}

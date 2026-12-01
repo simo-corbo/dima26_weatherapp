@@ -1,5 +1,10 @@
 package com.example.weather
 
+import android.Manifest
+import android.os.Build
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,13 +19,37 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 
 // Settings. The units are shared (Home and the city screen show them): they live in the ViewModel.
 // Flutter: SettingsScreen with SwitchListTile rows inside a GlassCard.
+// LAB 10: two more rows, the daily reminder and my location. Each one needs a permission.
 @Composable
 fun SettingsScreen(weather: WeatherViewModel, onBack: () -> Unit) {
+    val context = LocalContext.current
+
+    // LAB 10: the reminder is more than a value: the phone must schedule the work, and the user may say no.
+    fun reminderOn() {
+        turnOnReminder(context)
+        weather.reminder = true
+    }
+
+    // LAB 10: a launcher that shows the system's pop-up "Allow Weather to...?". The answer arrives LATER,
+    // in the lambda: granted is true if the user said yes. The system asks only until the user decides.
+    val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) {
+            reminderOn()
+        } else {
+            Toast.makeText(context, R.string.notifications_denied, Toast.LENGTH_LONG).show() // the switch stays off
+        }
+    }
+    val askLocation = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        weather.myLocation = granted
+        if (!granted) Toast.makeText(context, R.string.location_denied, Toast.LENGTH_LONG).show()
+    }
+
     SubScreen(title = stringResource(R.string.settings), onBack = onBack) {
         // on a wide screen the rows stay at most 600 wide, in the middle: the label stays close to its switch
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
@@ -32,6 +61,22 @@ fun SettingsScreen(weather: WeatherViewModel, onBack: () -> Unit) {
                     // the switch shows the value in the ViewModel, and writes the new one there
                     SwitchRow(stringResource(R.string.temperature_celsius), checked = weather.celsius, onCheckedChange = { weather.celsius = it })
                     SwitchRow(stringResource(R.string.wind_kmh), checked = weather.kmh, onCheckedChange = { weather.kmh = it })
+                    // LAB 10: on: ask for the permission first. Android 13 (API 33) introduced it:
+                    // older phones have no pop-up, the notifications are allowed
+                    SwitchRow(stringResource(R.string.daily_reminder), checked = weather.reminder, onCheckedChange = { on ->
+                        if (!on) {
+                            turnOffReminder(context)
+                            weather.reminder = false
+                        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        } else {
+                            reminderOn()
+                        }
+                    })
+                    // LAB 10: on: ask for the location. The position itself is read on Home (Location.kt)
+                    SwitchRow(stringResource(R.string.use_my_location), checked = weather.myLocation, onCheckedChange = { on ->
+                        if (on) askLocation.launch(Manifest.permission.ACCESS_COARSE_LOCATION) else weather.myLocation = false
+                    })
                 }
             }
         }

@@ -14,7 +14,23 @@
     <string name="remove_saved">Togli dalle salvate</string>
     <string name="humidity">Umidità</string>
     <string name="wind">Vento</string>
-    <string name="light_rain">Pioggia leggera</string>
     <string name="temperature_celsius">Temperatura in °C</string>
     <string name="wind_kmh">Vento in km/h</string>
+    <!-- LAB 10 -->
+    <string name="today">Oggi</string>
+    <string name="updated">Aggiornato %1$d s fa</string>
+    <string name="daily_reminder">Promemoria giornaliero</string>
+    <string name="use_my_location">Usa la mia posizione</string>
+    <string name="reminder_title">Buongiorno!</string>
+    <string name="reminder_body">Controlla il meteo di oggi prima di uscire.</string>
+    <string name="reminder_confirm">Promemoria attivo: ogni giorno alle 8:00.</string>
+    <string name="notifications_denied">Nessun permesso per le notifiche. Puoi darlo nelle impostazioni del telefono.</string>
+    <string name="location_off">La posizione è spenta. Accendila nelle impostazioni del telefono.</string>
+    <string name="location_denied">Nessun permesso per la posizione. Puoi darlo nelle impostazioni del telefono.</string>
+    <string name="no_position">Il telefono non trova dove si trova. Riprova tra poco.</string>
+    <string name="error_no_key">Nessuna chiave API. Scrivi openweather.key=la_tua_chiave in local.properties, poi Run di nuovo.</string>
+    <string name="error_key">Chiave API non valida.</string>
+    <string name="error_not_found">Città non trovata.</string>
+    <string name="error_offline">Nessuna connessione. Controlla internet e riprova.</string>
+    <string name="error_server">Impossibile caricare il meteo. Riprova più tardi.</string>
 </resources>

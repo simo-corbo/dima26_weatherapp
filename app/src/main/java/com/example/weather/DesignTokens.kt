@@ -1,7 +1,7 @@
 package com.example.weather
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -53,10 +53,16 @@ val NightGradient = Brush.verticalGradient(
     1f to AppColors.NightBottom,
 )
 
-// The sky to paint: night if the phone is in dark mode. isSystemInDarkTheme() reads the phone's
-// setting, and the screens using sky() are drawn again when the user switches it.
+// LAB 10: is the app dark? The answer depends on the theme setting AND on the phone, and every screen
+// needs it. WeatherApp (MainActivity.kt) computes it once and provides it to all the screens below it:
+// any composable inside reads it with LocalDark.current, without receiving it as a parameter.
+// false: the value outside any provider (in a @Preview). RN: a Context. Flutter: Theme.of(context)
+val LocalDark = compositionLocalOf { false }
+
+// The sky to paint: night if the app is dark.
+// LAB 10: it was isSystemInDarkTheme() (the phone decides): now the app's setting may override the phone.
 @Composable
-fun sky(): Brush = if (isSystemInDarkTheme()) NightGradient else SkyGradient
+fun sky(): Brush = if (LocalDark.current) NightGradient else SkyGradient
 
 // The text styles. sp = the text unit: dp that also follows the text size chosen in the phone's settings.
 object AppText {

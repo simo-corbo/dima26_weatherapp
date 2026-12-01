@@ -1,7 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The manifest: what the phone must know about the app before running it.
-     Its name and icon, its activities, and (from the next lab) the permissions it asks for. -->
+     Its name and icon, its activities, and the permissions it asks for. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- LAB 10: the permissions. INTERNET is granted at install, without asking the user.
+         The location and the notifications are "dangerous": the app must also ask the user at run time
+         (SettingsScreen.kt). POST_NOTIFICATIONS exists from Android 13: older phones ignore the line. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:allowBackup="true"
